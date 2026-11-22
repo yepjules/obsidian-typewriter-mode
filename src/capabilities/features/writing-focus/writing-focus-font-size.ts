@@ -1,27 +1,49 @@
-import type { SettingGroup } from "obsidian";
+import type { SettingDefinition, SettingGroup } from "obsidian";
 import { Feature } from "@/capabilities/base/feature";
+import { t } from "@/i18n";
 
 export default class WritingFocusFontSize extends Feature {
   readonly settingKey = "writingFocus.writingFocusFontSize" as const;
 
+  getDefinition(onChanged?: () => void): SettingDefinition {
+    return {
+      desc: t(
+        "Custom font size in points for writing focus mode (0 = use default font size)"
+      ),
+      name: t("Writing focus font size"),
+      render: (setting) => {
+        setting.setClass("typewriter-mode-setting").addSlider((slider) =>
+          slider
+            .setLimits(0, 36, 1)
+            .setValue(this.getSettingValue())
+            .onChange((newValue) => {
+              this.changeFontSize(newValue);
+              onChanged?.();
+            })
+        );
+      },
+    };
+  }
+
   registerSetting(settingGroup: SettingGroup): void {
-    settingGroup.addSetting((setting) =>
+    settingGroup.addSetting((setting) => {
       setting
-        .setName("Writing focus font size")
+        .setName(t("Writing focus font size"))
         .setDesc(
-          "Custom font size in points for writing focus mode (0 = use default font size)"
+          t(
+            "Custom font size in points for writing focus mode (0 = use default font size)"
+          )
         )
         .setClass("typewriter-mode-setting")
         .addSlider((slider) =>
           slider
             .setLimits(0, 36, 1)
-            .setDynamicTooltip()
-            .setValue(this.getSettingValue() as number)
+            .setValue(this.getSettingValue())
             .onChange((newValue) => {
               this.changeFontSize(newValue);
             })
-        )
-    );
+        );
+    });
   }
 
   override load() {

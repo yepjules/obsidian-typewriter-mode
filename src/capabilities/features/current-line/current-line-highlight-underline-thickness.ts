@@ -1,28 +1,48 @@
-import type { SettingGroup } from "obsidian";
+import type { SettingDefinition, SettingGroup } from "obsidian";
 import { Feature } from "@/capabilities/base/feature";
+import { t } from "@/i18n";
 
 export default class CurrentLineHighlightUnderlineThickness extends Feature {
   readonly settingKey =
     "currentLine.currentLineHighlightUnderlineThickness" as const;
 
   registerSetting(settingGroup: SettingGroup): void {
-    settingGroup.addSetting((setting) =>
+    settingGroup.addSetting((setting) => {
       setting
-        .setName("Current line underline thickness")
+        .setName(t("Current line underline thickness"))
         .setDesc(
-          "The thickness of the underline that highlights the current line"
+          t("The thickness of the underline that highlights the current line")
         )
         .setClass("typewriter-mode-setting")
         .addSlider((slider) =>
           slider
             .setLimits(1, 5, 1)
-            .setDynamicTooltip()
-            .setValue(this.getSettingValue() as number)
+            .setValue(this.getSettingValue())
             .onChange((newValue) => {
               this.changeCurrentLineHighlightUnderlineThickness(newValue);
             })
-        )
-    );
+        );
+    });
+  }
+
+  getDefinition(onChanged?: () => void): SettingDefinition {
+    return {
+      desc: t(
+        "The thickness of the underline that highlights the current line"
+      ),
+      name: t("Current line underline thickness"),
+      render: (setting) => {
+        setting.setClass("typewriter-mode-setting").addSlider((slider) =>
+          slider
+            .setLimits(1, 5, 1)
+            .setValue(this.getSettingValue())
+            .onChange((newValue) => {
+              this.changeCurrentLineHighlightUnderlineThickness(newValue);
+              onChanged?.();
+            })
+        );
+      },
+    };
   }
 
   override load() {

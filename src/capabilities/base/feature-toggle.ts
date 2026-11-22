@@ -1,4 +1,5 @@
-import type { SettingGroup } from "obsidian";
+import type { SettingDefinition, SettingGroup } from "obsidian";
+import { t } from "@/i18n";
 import { Feature } from "./feature";
 
 export abstract class FeatureToggle extends Feature {
@@ -24,24 +25,44 @@ export abstract class FeatureToggle extends Feature {
   }
 
   registerSetting(settingGroup: SettingGroup) {
-    settingGroup.addSetting((setting) =>
+    settingGroup.addSetting((setting) => {
       setting
-        .setName(this.settingTitle)
-        .setDesc(this.settingDesc)
+        .setName(t(this.settingTitle))
+        .setDesc(t(this.settingDesc))
         .setClass("typewriter-mode-setting")
         .addToggle((toggle) =>
-          toggle
-            .setValue(this.getSettingValue() as boolean)
-            .onChange((newValue) => {
-              this.toggle(newValue);
-            })
+          toggle.setValue(this.getSettingValue()).onChange((newValue) => {
+            this.toggle(newValue);
+          })
         )
-        .setDisabled(!this.isSettingEnabled())
-    );
+        .setDisabled(!this.isSettingEnabled());
+    });
+  }
+
+  override getDefinition(onChanged?: () => void): SettingDefinition {
+    return {
+      desc: t(this.settingDesc),
+      name: t(this.settingTitle),
+      render: (setting) => {
+        setting
+          .setClass("typewriter-mode-setting")
+          .addToggle((toggle) =>
+            toggle.setValue(this.getSettingValue()).onChange((newValue) => {
+              this.toggle(newValue);
+              onChanged?.();
+            })
+          )
+          .setDisabled(!this.isSettingEnabled());
+      },
+    };
   }
 
   override load() {
-    this.getSettingValue() ? this.enable() : this.disable();
+    if (this.getSettingValue()) {
+      this.enable();
+    } else {
+      this.disable();
+    }
   }
 
   toggle(pNewValue: boolean | null = null) {
@@ -53,7 +74,11 @@ export abstract class FeatureToggle extends Feature {
 
     // assign the new value and call the correct enable / disable function
     this.setSettingValue(newValue);
-    newValue ? this.enable() : this.disable();
+    if (newValue) {
+      this.enable();
+    } else {
+      this.disable();
+    }
 
     this.tm.saveSettings().catch((error) => {
       console.error("Failed to save settings:", error);

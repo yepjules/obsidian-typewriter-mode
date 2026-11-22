@@ -173,8 +173,11 @@ describe("ENABLED_PLATFORMS", () => {
     expect(ENABLED_PLATFORMS.MOBILE).toBe("mobile");
   });
 
-  test("has exactly three entries", () => {
-    expect(Object.keys(ENABLED_PLATFORMS).length).toBe(3);
+  test("includes tablet and phone platform options", () => {
+    expect(ENABLED_PLATFORMS).toHaveProperty("TABLET");
+    expect(ENABLED_PLATFORMS).toHaveProperty("PHONE");
+    expect(ENABLED_PLATFORMS).toHaveProperty("DESKTOP_AND_TABLET");
+    expect(Object.keys(ENABLED_PLATFORMS).length).toBe(6);
   });
 
   test("all values are distinct strings", () => {

@@ -1,9 +1,7 @@
-import type { SettingGroup } from "obsidian";
+import type { SettingDefinition, SettingGroup } from "obsidian";
 import { Feature } from "@/capabilities/base/feature";
-import {
-  ENABLED_PLATFORMS,
-  type EnabledPlatforms as EnabledPlatformsType,
-} from "@/capabilities/constants";
+import { ENABLED_PLATFORMS } from "@/capabilities/constants";
+import { t } from "@/i18n";
 
 export default class EnabledPlatforms extends Feature {
   readonly settingKey = "general.enabledPlatforms" as const;
@@ -11,25 +9,66 @@ export default class EnabledPlatforms extends Feature {
   protected settingDesc =
     "Select on which platforms Typewriter Mode should be active";
 
+  getDefinition(onChanged?: () => void): SettingDefinition {
+    return {
+      desc: t(this.settingDesc),
+      name: t(this.settingTitle),
+      render: (setting) => {
+        setting.setClass("typewriter-mode-setting").addDropdown((dropdown) =>
+          dropdown
+            .addOption(ENABLED_PLATFORMS.BOTH, t("All platforms"))
+            .addOption(ENABLED_PLATFORMS.DESKTOP, t("Desktop only"))
+            .addOption(
+              ENABLED_PLATFORMS.MOBILE,
+              t("Mobile only (tablet and phone)")
+            )
+            .addOption(ENABLED_PLATFORMS.TABLET, t("Tablet only"))
+            .addOption(ENABLED_PLATFORMS.PHONE, t("Phone only"))
+            .addOption(
+              ENABLED_PLATFORMS.DESKTOP_AND_TABLET,
+              t("Desktop and tablet")
+            )
+            .setValue(this.getSettingValue())
+            .onChange((newValue) => {
+              this.setSettingValue(newValue);
+              this.tm.saveSettings().catch((error) => {
+                console.error("Failed to save settings:", error);
+              });
+              onChanged?.();
+            })
+        );
+      },
+    };
+  }
+
   registerSetting(settingGroup: SettingGroup): void {
-    settingGroup.addSetting((setting) =>
+    settingGroup.addSetting((setting) => {
       setting
-        .setName(this.settingTitle)
-        .setDesc(this.settingDesc)
+        .setName(t(this.settingTitle))
+        .setDesc(t(this.settingDesc))
         .setClass("typewriter-mode-setting")
         .addDropdown((dropdown) =>
           dropdown
-            .addOption(ENABLED_PLATFORMS.BOTH, "Desktop and mobile")
-            .addOption(ENABLED_PLATFORMS.DESKTOP, "Desktop only")
-            .addOption(ENABLED_PLATFORMS.MOBILE, "Mobile only")
-            .setValue(this.getSettingValue() as EnabledPlatformsType)
+            .addOption(ENABLED_PLATFORMS.BOTH, t("All platforms"))
+            .addOption(ENABLED_PLATFORMS.DESKTOP, t("Desktop only"))
+            .addOption(
+              ENABLED_PLATFORMS.MOBILE,
+              t("Mobile only (tablet and phone)")
+            )
+            .addOption(ENABLED_PLATFORMS.TABLET, t("Tablet only"))
+            .addOption(ENABLED_PLATFORMS.PHONE, t("Phone only"))
+            .addOption(
+              ENABLED_PLATFORMS.DESKTOP_AND_TABLET,
+              t("Desktop and tablet")
+            )
+            .setValue(this.getSettingValue())
             .onChange((newValue) => {
-              this.setSettingValue(newValue as EnabledPlatformsType);
+              this.setSettingValue(newValue);
               this.tm.saveSettings().catch((error) => {
                 console.error("Failed to save settings:", error);
               });
             })
-        )
-    );
+        );
+    });
   }
 }

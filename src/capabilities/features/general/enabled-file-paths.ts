@@ -1,7 +1,8 @@
-import type { App, SettingGroup } from "obsidian";
+import type { App, SettingDefinition, SettingGroup } from "obsidian";
 import { AbstractInputSuggest, Modal, TFolder } from "obsidian";
 import { Feature } from "@/capabilities/base/feature";
 import { setSettingByPath } from "@/capabilities/settings";
+import { t } from "@/i18n";
 
 function getVaultPaths(app: App): string[] {
   const paths = new Set<string>();
@@ -34,6 +35,11 @@ class VaultPathSuggest extends AbstractInputSuggest<string> {
     const lower = query.toLowerCase();
     return this.vaultPaths
       .filter((p) => p.toLowerCase().includes(lower))
+      .sort((a, b) => {
+        const matchPosition =
+          a.toLowerCase().indexOf(lower) - b.toLowerCase().indexOf(lower);
+        return matchPosition || a.length - b.length || a.localeCompare(b);
+      })
       .slice(0, 20);
   }
 
@@ -68,7 +74,7 @@ class FilePathsModal extends Modal {
   override onOpen() {
     const { contentEl, modalEl } = this;
     modalEl.addClass("typewriter-mode-file-paths-modal");
-    this.setTitle("File paths");
+    this.setTitle(t("File paths"));
 
     const columnsEl = contentEl.createDiv({
       cls: "typewriter-mode-file-paths-columns",
@@ -76,16 +82,20 @@ class FilePathsModal extends Modal {
 
     this.renderSection(
       columnsEl,
-      "Enabled paths",
-      "Only enable the plugin for these files or folders. If empty, the plugin is active in all files.",
+      t("Enabled paths"),
+      t(
+        "Only enable the plugin for these files or folders. If empty, the plugin is active in all files."
+      ),
       this.getEnabledPaths,
       this.setEnabledPaths
     );
 
     this.renderSection(
       columnsEl,
-      "Disabled paths",
-      "Always disable the plugin for these files or folders, overriding the enabled paths.",
+      t("Disabled paths"),
+      t(
+        "Always disable the plugin for these files or folders, overriding the enabled paths."
+      ),
       this.getDisabledPaths,
       this.setDisabledPaths
     );
@@ -108,14 +118,14 @@ class FilePathsModal extends Modal {
 
     columnEl.createEl("h3", { text: title });
     columnEl.createEl("p", {
-      text: description,
       cls: "setting-item-description",
+      text: description,
     });
 
     const inputEl = columnEl.createEl("input", {
-      type: "text",
-      placeholder: "Type to search vault paths…",
       cls: "typewriter-mode-file-paths-input",
+      placeholder: t("Type to search vault paths…"),
+      type: "text",
     });
 
     const listEl = columnEl.createDiv({
@@ -127,18 +137,18 @@ class FilePathsModal extends Modal {
       const paths = getPaths();
       if (paths.length === 0) {
         listEl.createEl("p", {
-          text: "No paths configured.",
           cls: "setting-item-description",
+          text: t("No paths configured."),
         });
         return;
       }
       for (const [index, path] of paths.entries()) {
         const row = listEl.createDiv({ cls: "typewriter-mode-file-paths-row" });
         row.createEl("code", {
-          text: path,
           cls: "typewriter-mode-file-paths-row-name",
+          text: path,
         });
-        const removeBtn = row.createEl("button", { text: "Remove" });
+        const removeBtn = row.createEl("button", { text: t("Remove") });
         removeBtn.addEventListener("click", () => {
           const updated = [...getPaths()];
           updated.splice(index, 1);
@@ -165,52 +175,68 @@ class FilePathsModal extends Modal {
 export default class EnabledFilePaths extends Feature {
   readonly settingKey = "general.enabledFilePaths" as const;
 
-  registerSetting(settingGroup: SettingGroup): void {
-    const app = this.tm.plugin.app;
+  getDefinition(onChanged?: () => void): SettingDefinition {
+    return {
+      desc: t(
+        "Configure which files or folders the plugin is enabled or disabled in."
+      ),
+      name: t("File paths"),
+      render: (setting) => {
+        setting.setClass("typewriter-mode-setting").addButton((button) =>
+          button.setButtonText(t("Configure")).onClick(() => {
+            this.openModal();
+            onChanged?.();
+          })
+        );
+      },
+    };
+  }
 
-    settingGroup.addSetting((setting) =>
+  private openModal() {
+    const app = this.tm.plugin.app;
+    const vaultPaths = getVaultPaths(app);
+
+    const getEnabled = () => this.tm.settings.general.enabledFilePaths ?? [];
+    const setEnabled = (paths: string[]) => {
+      this.setSettingValue(paths);
+      this.tm.saveSettings().catch((error) => {
+        console.error("Failed to save settings:", error);
+      });
+    };
+
+    const getDisabled = () => this.tm.settings.general.disabledFilePaths ?? [];
+    const setDisabled = (paths: string[]) => {
+      setSettingByPath(this.tm.settings, "general.disabledFilePaths", paths);
+      this.tm.saveSettings().catch((error) => {
+        console.error("Failed to save settings:", error);
+      });
+    };
+
+    new FilePathsModal(
+      app,
+      vaultPaths,
+      getEnabled,
+      setEnabled,
+      getDisabled,
+      setDisabled
+    ).open();
+  }
+
+  registerSetting(settingGroup: SettingGroup): void {
+    settingGroup.addSetting((setting) => {
       setting
-        .setName("File paths")
+        .setName(t("File paths"))
         .setDesc(
-          "Configure which files or folders the plugin is enabled or disabled in."
+          t(
+            "Configure which files or folders the plugin is enabled or disabled in."
+          )
         )
         .setClass("typewriter-mode-setting")
         .addButton((button) =>
-          button.setButtonText("Configure").onClick(() => {
-            const vaultPaths = getVaultPaths(app);
-
-            const getEnabled = () =>
-              this.tm.settings.general.enabledFilePaths ?? [];
-            const setEnabled = (paths: string[]) => {
-              this.setSettingValue(paths);
-              this.tm.saveSettings().catch((error) => {
-                console.error("Failed to save settings:", error);
-              });
-            };
-
-            const getDisabled = () =>
-              this.tm.settings.general.disabledFilePaths ?? [];
-            const setDisabled = (paths: string[]) => {
-              setSettingByPath(
-                this.tm.settings,
-                "general.disabledFilePaths",
-                paths
-              );
-              this.tm.saveSettings().catch((error) => {
-                console.error("Failed to save settings:", error);
-              });
-            };
-
-            new FilePathsModal(
-              app,
-              vaultPaths,
-              getEnabled,
-              setEnabled,
-              getDisabled,
-              setDisabled
-            ).open();
+          button.setButtonText(t("Configure")).onClick(() => {
+            this.openModal();
           })
-        )
-    );
+        );
+    });
   }
 }

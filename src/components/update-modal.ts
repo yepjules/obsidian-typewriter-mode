@@ -2,9 +2,20 @@
 
 /// <reference types="bun-types" />
 
-import { type App, Component, MarkdownRenderer, Modal } from "obsidian";
+import {
+  type App,
+  Component,
+  MarkdownRenderer,
+  Modal,
+  requestUrl,
+} from "obsidian";
+import { localizedMarkdown, t } from "@/i18n";
 import fundingText from "@/texts/Funding.md" with { type: "text" };
+import fundingTextZhCN from "@/texts/Funding.zh-CN.md" with { type: "text" };
 import updateNotice from "@/texts/UpdateNotice.md" with { type: "text" };
+import updateNoticeZhCN from "@/texts/UpdateNotice.zh-CN.md" with {
+  type: "text",
+};
 
 interface Release {
   body: string;
@@ -30,20 +41,21 @@ async function getReleaseNotesAfter(
   releaseTagName: string | null,
   includePreReleases: boolean
 ): Promise<Release[]> {
-  const response = await fetch(
+  const response = await requestUrl(
     `https://api.github.com/repos/${repoOwner}/${repoName}/releases`
   );
-   
-  const releases: Release[] | { message: string } = await response.json();
+  const releases = response.json as Release[] | { message: string };
 
-  if ((!response.ok && "message" in releases) || !Array.isArray(releases)) {
+  if (!Array.isArray(releases)) {
     throw new Error(
-      `Failed to fetch releases: ${releases.message ?? "Unknown error"}`
+      t("Failed to fetch releases: {{message}}", {
+        message: "message" in releases ? releases.message : t("Unknown error"),
+      })
     );
   }
 
   // If releaseTagName is null show all release notes
-  if (releaseTagName == null) {
+  if (releaseTagName === null) {
     return releases.filter((release) => !(release.draft || release.prerelease));
   }
 
@@ -52,7 +64,9 @@ async function getReleaseNotesAfter(
   );
 
   if (startReleaseIdx === -1) {
-    throw new Error(`Could not find release with tag ${releaseTagName}`);
+    throw new Error(
+      t("Could not find release with tag {{tag}}", { tag: releaseTagName })
+    );
   }
 
   return releases
@@ -86,7 +100,7 @@ export class UpdateModal extends Modal {
     )
       .then((releases) => {
         if (releases.length === 0) {
-          this.displayError(new Error("No new releases found"));
+          this.displayError(new Error(t("No new releases found")));
         } else {
           this.displayReleaseNotes(releases);
         }
@@ -100,7 +114,7 @@ export class UpdateModal extends Modal {
     const { contentEl } = this;
     contentEl.empty();
     contentEl.createEl("h2", {
-      text: "Fetching release notes...",
+      text: t("Fetching release notes..."),
     });
 
     this.fetchAndDisplayReleaseNotes();
@@ -109,32 +123,36 @@ export class UpdateModal extends Modal {
   private displayReleaseNotes(releases: Release[]): void {
     const { contentEl } = this;
     contentEl.empty();
-    contentEl.classList.add("ptm-update-modal-container");
-    const contentDiv = contentEl.createDiv("ptm-update-modal");
+    contentEl.classList.add("ptm-update-modal");
+    const contentDiv = contentEl.createDiv();
 
     const releaseNotes = releases
       .map((release) => `### ${release.tag_name}\n\n${release.body}`)
       .join("\n---\n");
 
-    const markdownStr = updateNotice
+    const markdownStr = localizedMarkdown(updateNotice, updateNoticeZhCN)
       .replace("{{tag-name}}", releases[0].tag_name)
-      .replace("{{funding}}", fundingText)
+      .replace("{{funding}}", localizedMarkdown(fundingText, fundingTextZhCN))
       .replace("{{release-notes}}", releaseNotes);
 
+    const component = new Component();
+    component.load();
     MarkdownRenderer.render(
       this.app,
       markdownStr,
       contentDiv,
       this.app.vault.getRoot().path,
-      new Component()
-    );
+      component
+    ).catch((error) => {
+      console.error("Failed to render markdown:", error);
+    });
   }
 
   private displayError(error: Error): void {
     const { contentEl } = this;
     contentEl.empty();
-    contentEl.classList.add("ptm-update-modal-container");
-    const contentDiv = contentEl.createDiv("ptm-update-modal");
+    contentEl.classList.add("ptm-update-modal");
+    const contentDiv = contentEl.createDiv();
 
     contentDiv.createEl("h2", { text: error.message });
   }

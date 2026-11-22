@@ -10,7 +10,10 @@ import type { PerWindowProps } from "@/cm6/per-window-props";
 import type { TypewriterPositionData } from "@/cm6/typewriter-offset-calculator";
 import { TypewriterOffsetCalculator } from "@/cm6/typewriter-offset-calculator";
 import type TypewriterModeLib from "@/lib";
-import { getActiveSentenceDecos } from "./highlight-sentence";
+import {
+  DEFAULT_SENTENCE_BOUNDARY_SETTINGS,
+  getActiveSentenceDecos,
+} from "./highlight-sentence";
 import { getEditorDom, getScrollDom, getSizerDom } from "./selectors";
 
 const currentLineClass = "ptm-current-line";
@@ -21,10 +24,12 @@ const fadeBeforeClass = "ptm-current-line-fade-before";
 const fadeAfterClass = "ptm-current-line-fade-after";
 
 // Regex patterns for user event validation
-const USER_EVENT_ALLOWED_DEFAULT = /^(select|input|delete|undo|redo)(\..+)?$/;
-const USER_EVENT_DISALLOWED_DEFAULT = /^(select.pointer)$/;
-const USER_EVENT_ALLOWED_COMMANDS_ONLY = /^(input|delete|undo|redo)(\..+)?$/;
-const USER_EVENT_DISALLOWED_COMMANDS_ONLY = /^(select)(\..+)?$/;
+const USER_EVENT_ALLOWED_DEFAULT =
+  /^(?:select|input|delete|undo|redo)(?:\..+)?$/u;
+const USER_EVENT_DISALLOWED_DEFAULT = /^select\.pointer$/u;
+const USER_EVENT_ALLOWED_COMMANDS_ONLY =
+  /^(?:input|delete|undo|redo)(?:\..+)?$/u;
+const USER_EVENT_DISALLOWED_COMMANDS_ONLY = /^select(?:\..+)?$/u;
 
 class TypewriterModeCM6Plugin {
   protected tm: TypewriterModeLib;
@@ -109,19 +114,20 @@ class TypewriterModeCM6Plugin {
 
     if (userEvents.length === 0) {
       return {
+        allowedUserEvents: null,
         isReconfigured,
         isUserEvent: false,
-        allowedUserEvents: null,
       };
     }
 
-    const allowedUserEvents = userEvents.reduce<boolean>((result, event) => {
-      return result && this.userEventAllowed(event);
-    }, userEvents.length > 0);
+    const allowedUserEvents = userEvents.reduce<boolean>(
+      (result, event) => result && this.userEventAllowed(event),
+      userEvents.length > 0
+    );
     return {
+      allowedUserEvents,
       isReconfigured: false,
       isUserEvent: true,
-      allowedUserEvents,
     };
   }
 
@@ -141,14 +147,21 @@ class TypewriterModeCM6Plugin {
       return;
     }
 
+    if (this.isPerWindowPropsReloadRequired) {
+      this.updateAfterExternalEvent();
+      return;
+    }
+
     if (!isUserEvent) {
       this.updateNonUserEvent();
       return;
     }
 
-    allowedUserEvents
-      ? this.updateAllowedUserEvent()
-      : this.updateDisallowedUserEvent();
+    if (allowedUserEvents) {
+      this.updateAllowedUserEvent();
+    } else {
+      this.updateDisallowedUserEvent();
+    }
   }
 
   private isTableCell() {
@@ -231,10 +244,20 @@ class TypewriterModeCM6Plugin {
 
   private isDisabledByPlatform() {
     const { enabledPlatforms } = this.tm.settings.general;
-    return (
-      (enabledPlatforms === "desktop" && Platform.isMobile) ||
-      (enabledPlatforms === "mobile" && Platform.isDesktop)
-    );
+    switch (enabledPlatforms) {
+      case "desktop":
+        return Platform.isMobile;
+      case "mobile":
+        return Platform.isDesktop;
+      case "tablet":
+        return !Platform.isTablet;
+      case "phone":
+        return !Platform.isPhone;
+      case "desktop-and-tablet":
+        return Platform.isPhone;
+      default:
+        return false;
+    }
   }
 
   private isDisabled() {
@@ -352,9 +375,7 @@ class TypewriterModeCM6Plugin {
     ) as HTMLElement;
 
     if (!currentLine) {
-      currentLine = activeDocument.createDiv();
-      currentLine.className = currentLineClass;
-      editorDom.appendChild(currentLine);
+      currentLine = editorDom.createDiv({ cls: currentLineClass });
     }
 
     if (this.tm.settings.currentLine.isFadeLinesEnabled) {
@@ -366,18 +387,14 @@ class TypewriterModeCM6Plugin {
       ) as HTMLElement;
 
       if (!fadeBefore) {
-        fadeBefore = activeDocument.createDiv();
-        fadeBefore.className = fadeBeforeClass;
-        editorDom.appendChild(fadeBefore);
+        fadeBefore = editorDom.createDiv({ cls: fadeBeforeClass });
       }
 
       if (!fadeAfter) {
-        fadeAfter = activeDocument.createDiv();
-        fadeAfter.className = fadeAfterClass;
-        editorDom.appendChild(fadeAfter);
+        fadeAfter = editorDom.createDiv({ cls: fadeAfterClass });
       }
 
-      return { currentLine, fadeBefore, fadeAfter };
+      return { currentLine, fadeAfter, fadeBefore };
     }
 
     return { currentLine };
@@ -590,11 +607,10 @@ class TypewriterModeCM6Plugin {
       return;
     }
 
-    this.decorations = getActiveSentenceDecos(this.view, {
-      sentenceDelimiters: ".!?",
-      extraCharacters: "*”’",
-      ignoredPatterns: "Mr.",
-    });
+    this.decorations = getActiveSentenceDecos(
+      this.view,
+      DEFAULT_SENTENCE_BOUNDARY_SETTINGS
+    );
   }
 
   private updateAfterExternalEvent() {
@@ -725,10 +741,13 @@ class TypewriterModeCM6Plugin {
   private restoreCursorPosition(view: EditorView) {
     console.debug("Start restoreCursorPosition");
 
-    const rcp = this.tm.getRestoreCursorPositionFeature();
+    if (
+      !this.tm.settings.restoreCursorPosition.isRestoreCursorPositionEnabled
+    ) {
+      return;
+    }
 
-    // Persite the previous state everytime a new file is opened
-    rcp.saveState(); // NOTE: async function is intentionally not awaited
+    const rcp = this.tm.getRestoreCursorPositionFeature();
 
     const fileName = this.tm.plugin.app.workspace.getActiveFile()?.path;
 
@@ -742,7 +761,7 @@ class TypewriterModeCM6Plugin {
           this.tm.plugin.app.workspace.containerEl.querySelector(
             "span.is-flashing"
           );
-        console.log("containsFlashingSpan", containsFlashingSpan);
+        console.debug("containsFlashingSpan", containsFlashingSpan);
 
         if (!containsFlashingSpan) {
           console.debug("Dispatch restoreCursorPosition", fileName, st);
@@ -756,9 +775,7 @@ class TypewriterModeCM6Plugin {
 
 export default function createTypewriterModeViewPlugin(tm: TypewriterModeLib) {
   return ViewPlugin.define(
-    (view: EditorView) => {
-      return new TypewriterModeCM6Plugin(tm, view);
-    },
+    (view: EditorView) => new TypewriterModeCM6Plugin(tm, view),
     { decorations: (v) => v.decorations }
   );
 }

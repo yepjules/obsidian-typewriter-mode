@@ -135,15 +135,13 @@ export class WritingFocus {
 
     if (activeDocument.body.classList.contains(this.focusModeClass)) {
       Array.from(
-        activeDocument.querySelectorAll(`.${this.focusModeClass} .workspace-split`)
+        activeDocument.querySelectorAll(
+          `.${this.focusModeClass} .workspace-split`
+        )
       ).forEach((node) => {
         const theNode = node as HTMLElement;
         const hasActiveKids = theNode.querySelector(".mod-active");
-        if (hasActiveKids) {
-          theNode.style.display = "flex";
-        } else {
-          theNode.style.display = "none";
-        }
+        theNode.toggleClass("ptm-wf-split-hidden", !hasActiveKids);
       });
     }
 
@@ -167,8 +165,7 @@ export class WritingFocus {
 
     Array.from(activeDocument.querySelectorAll(".workspace-split")).forEach(
       (node) => {
-        const theNode = node as HTMLElement;
-        theNode.style.display = "flex";
+        (node as HTMLElement).removeClass("ptm-wf-split-hidden");
       }
     );
 
@@ -199,6 +196,10 @@ export class WritingFocus {
   }
 
   toggleFocusMode() {
-    this.focusModeActive ? this.disableFocusMode() : this.enableFocusMode();
+    if (this.focusModeActive) {
+      this.disableFocusMode();
+    } else {
+      this.enableFocusMode();
+    }
   }
 }

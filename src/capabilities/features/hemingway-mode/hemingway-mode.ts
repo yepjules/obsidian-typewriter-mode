@@ -1,4 +1,5 @@
 import { FeatureToggle } from "@/capabilities/base/feature-toggle";
+import { t } from "@/i18n";
 
 export default class HemingwayMode extends FeatureToggle {
   readonly settingKey = "hemingwayMode.isHemingwayModeEnabled" as const;
@@ -14,6 +15,7 @@ export default class HemingwayMode extends FeatureToggle {
     this.statusBarItem = this.tm.plugin.addStatusBarItem();
     this.statusBarItem.addClass("ptm-hemingway-mode-status");
     this.updateStatusBar();
+    this.registerFocusModeObserver();
   }
 
   override enable() {
@@ -36,23 +38,49 @@ export default class HemingwayMode extends FeatureToggle {
     const isEnabled = this.getSettingValue() as boolean;
     const showStatusBar =
       this.tm.settings.hemingwayMode.isShowHemingwayModeStatusBarEnabled;
-    const statusBarText =
+    const configuredStatusBarText =
       this.tm.settings.hemingwayMode.hemingwayModeStatusBarText;
+    const onlyInFocusMode =
+      this.tm.settings.hemingwayMode
+        .isHemingwayModeOnlyInWritingFocusModeEnabled;
+    const focusModeActive = activeDocument.body.hasClass("ptm-focus-mode");
 
-    if (isEnabled && showStatusBar) {
-      this.statusBarItem.setText(statusBarText);
+    if (isEnabled && showStatusBar && (!onlyInFocusMode || focusModeActive)) {
+      this.statusBarItem.setText(
+        configuredStatusBarText === null
+          ? t("Hemingway")
+          : configuredStatusBarText
+      );
       this.statusBarItem.show();
     } else {
       this.statusBarItem.hide();
     }
   }
 
+  private registerFocusModeObserver() {
+    const observer = new MutationObserver(() => {
+      this.updateStatusBar();
+    });
+    observer.observe(activeDocument.body, {
+      attributeFilter: ["class"],
+      attributes: true,
+    });
+    this.tm.plugin.register(() => observer.disconnect());
+  }
+
   updateStatusBarText() {
     this.updateStatusBar();
   }
 
-  private keyboardHandler = (event: KeyboardEvent) => {
+  private readonly keyboardHandler = (event: KeyboardEvent) => {
     if (!this.getSettingValue()) {
+      return;
+    }
+
+    const onlyInFocusMode =
+      this.tm.settings.hemingwayMode
+        .isHemingwayModeOnlyInWritingFocusModeEnabled;
+    if (onlyInFocusMode && !activeDocument.body.hasClass("ptm-focus-mode")) {
       return;
     }
 

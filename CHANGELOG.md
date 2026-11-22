@@ -1,5 +1,81 @@
 # Changelog
 
+## 1.6.1
+
+- Fix cursor position saving in popout windows
+- Remove deprecated slider tooltips (values are shown inline since Obsidian 1.13)
+- Release assets now include build provenance attestations
+- Update dependencies
+
+## 1.6.0
+
+- The plugin is now available in Simplified and Traditional Chinese.
+- Sentence detection now supports Chinese/Japanese sentence delimiters.
+- Fixed: plugin settings sometimes not loading correctly.
+- Fixed: root-level vault folders not appearing in file path suggestions.
+- Fixed: cursor position persistence overwriting newer synced settings.
+
+_Thank you @wang-yzh for the Chinese localization and the Chinese/Japanese sentence
+detection support._
+
+## 1.6.0-beta.2
+
+- Fix root-level vault folders not appearing in file path suggestions
+- Fix cursor position persistence overwriting newer synced settings
+
+## 1.6.0-beta.1
+
+- Add Chinese/Japanese sentence delimiters
+- Support Chinese/Japanese sentence delimiters in sentence detection
+
+_Thank you @wang-yzh for these two contributions._
+
+## 1.5.1-beta.1
+
+- Fix plugin settings loading issues
+
+## 1.5.0
+
+- Plugin settings are now searchable via Obsidian's settings search on Obsidian version
+  `1.13.0` and newer.
+- Fixed: current line highlight color picker in settings did not display default colors
+  correctly.
+- Fixed: plugin icon was not displayed in settings.
+- Fixed: the update notice dialog not scrolling properly on long content.
+- Fixed all warnings raised during Obsidian's new automatic plugin review process.
+
+## 1.5.0-beta.2
+
+- Fixes all warnings raised during Obsidian's new automatic plugin review process.
+
+## 1.5.0-beta.1
+
+- Plugin settings are now searchable via Obsidian's settings search on Obsidian version
+  `1.13.0` and newer.
+- Fixed: the current line highlight color picker and icon not displaying correctly.
+- Fixed: the update notice dialog not scrolling properly on long content.
+
+## 1.4.0
+
+- You can now limit typewriter mode to specific files or folders — or exclude certain files/folders from it entirely.
+- Several features (such as text dimming and current-line highlighting) can now be set to activate only when writing focus mode is active.
+- Platform targeting is now more flexible: you can enable the plugin for desktop and tablet, tablet only, or phone only — in addition to the existing desktop only and mobile only options.
+- A command palette entry now lets you quickly toggle the maximum characters per line limit without opening settings.
+- Sentence highlighting is now smarter — it correctly handles abbreviations (e.g. "Dr.", "etc.") and text in parentheses.
+- Fixed: typewriter mode now activates correctly when you open a link in a new tab or window.
+- Fixed: the cursor in Vim mode is now visible again.
+
+## 1.4.0-beta.3
+
+- Improve sentence detection around abbreviations and parenthesis
+- Add settings to toggle several features only in writing focus
+
+## 1.4.0-beta.2
+
+- Add more granular platform options: tablet only, phone only, and desktop and tablet
+- Add command to toggle the maximum characters per line limit from the command palette
+- Fix typewriter mode not activating when opening a link in a new tab or window
+
 ## 1.4.0-beta.1
 
 - New setting to enable typewriter mode only in some files/folders or disable it

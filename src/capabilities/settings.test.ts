@@ -240,14 +240,14 @@ describe("applyStartupMigrations — new grouped format", () => {
   test("passes through an already-grouped settings object unchanged", async () => {
     const input = makeSettings();
     input.typewriter.typewriterOffset = 0.4;
-    const result = await applyStartupMigrations(input, makeVault(), "/plugin");
+    const { settings: result } = await applyStartupMigrations(input, makeVault(), "/plugin");
     expect(result.typewriter.typewriterOffset).toBe(0.4);
     expect(result.general.isPluginActivated).toBe(true);
   });
 
   test("returns the same reference when already in new format", async () => {
     const input = makeSettings();
-    const result = await applyStartupMigrations(input, makeVault(), "/plugin");
+    const { settings: result } = await applyStartupMigrations(input, makeVault(), "/plugin");
     // The passthrough branch returns the input directly (cast)
     expect(result).toBe(input);
   });
@@ -259,7 +259,7 @@ describe("applyStartupMigrations — new grouped format", () => {
 
 describe("applyStartupMigrations — legacy flat format", () => {
   test("migrates an empty legacy object to defaults", async () => {
-    const result = await applyStartupMigrations({}, makeVault(), "/plugin");
+    const { settings: result } = await applyStartupMigrations({}, makeVault(), "/plugin");
     expect(result.general.isPluginActivated).toBe(
       DEFAULT_SETTINGS.general.isPluginActivated
     );
@@ -275,7 +275,7 @@ describe("applyStartupMigrations — legacy flat format", () => {
       isPluginActivated: false,
       version: "1.0.0",
     };
-    const result = await applyStartupMigrations(legacy, makeVault(), "/plugin");
+    const { settings: result } = await applyStartupMigrations(legacy, makeVault(), "/plugin");
     expect(result.typewriter.isTypewriterScrollEnabled).toBe(false);
     expect(result.typewriter.typewriterOffset).toBe(0.3);
     expect(result.general.isPluginActivated).toBe(false);
@@ -288,7 +288,7 @@ describe("applyStartupMigrations — legacy flat format", () => {
       dimmedOpacity: 0.5,
       dimUnfocusedMode: DIM_UNFOCUSED_MODE.SENTENCES,
     };
-    const result = await applyStartupMigrations(legacy, makeVault(), "/plugin");
+    const { settings: result } = await applyStartupMigrations(legacy, makeVault(), "/plugin");
     expect(result.dimming.isDimUnfocusedEnabled).toBe(true);
     expect(result.dimming.dimmedOpacity).toBe(0.5);
     expect(result.dimming.dimUnfocusedMode).toBe(DIM_UNFOCUSED_MODE.SENTENCES);
@@ -302,7 +302,7 @@ describe("applyStartupMigrations — legacy flat format", () => {
       "currentLineHighlightColor-dark": "#000",
       "currentLineHighlightColor-light": "#fff",
     };
-    const result = await applyStartupMigrations(legacy, makeVault(), "/plugin");
+    const { settings: result } = await applyStartupMigrations(legacy, makeVault(), "/plugin");
     expect(result.currentLine.isHighlightCurrentLineEnabled).toBe(false);
     expect(result.currentLine.currentLineHighlightStyle).toBe(
       CURRENT_LINE_HIGHLIGHT_STYLE.UNDERLINE
@@ -318,7 +318,7 @@ describe("applyStartupMigrations — legacy flat format", () => {
       isAllowBackspaceInHemingwayModeEnabled: true,
       hemingwayModeStatusBarText: "Focus",
     };
-    const result = await applyStartupMigrations(legacy, makeVault(), "/plugin");
+    const { settings: result } = await applyStartupMigrations(legacy, makeVault(), "/plugin");
     expect(result.hemingwayMode.isHemingwayModeEnabled).toBe(true);
     expect(result.hemingwayMode.isAllowBackspaceInHemingwayModeEnabled).toBe(
       true
@@ -335,7 +335,7 @@ describe("applyStartupMigrations — legacy flat format", () => {
       writingFocusFontSize: 18,
       writingFocusVignetteStyle: WRITING_FOCUS_VIGNETTE_STYLE.COLUMN,
     };
-    const result = await applyStartupMigrations(legacy, makeVault(), "/plugin");
+    const { settings: result } = await applyStartupMigrations(legacy, makeVault(), "/plugin");
     expect(result.writingFocus.doesWritingFocusShowHeader).toBe(true);
     expect(result.writingFocus.doesWritingFocusShowStatusBar).toBe(true);
     expect(result.writingFocus.doesWritingFocusShowVignette).toBe(false);
@@ -351,7 +351,7 @@ describe("applyStartupMigrations — legacy flat format", () => {
       isKeepLinesAboveAndBelowEnabled: true,
       linesAboveAndBelow: 3,
     };
-    const result = await applyStartupMigrations(legacy, makeVault(), "/plugin");
+    const { settings: result } = await applyStartupMigrations(legacy, makeVault(), "/plugin");
     expect(result.keepLinesAboveAndBelow.isKeepLinesAboveAndBelowEnabled).toBe(
       true
     );
@@ -363,13 +363,13 @@ describe("applyStartupMigrations — legacy flat format", () => {
       isMaxCharsPerLineEnabled: true,
       maxCharsPerLine: 80,
     };
-    const result = await applyStartupMigrations(legacy, makeVault(), "/plugin");
+    const { settings: result } = await applyStartupMigrations(legacy, makeVault(), "/plugin");
     expect(result.maxChars.isMaxCharsPerLineEnabled).toBe(true);
     expect(result.maxChars.maxCharsPerLine).toBe(80);
   });
 
   test("cursor positions start empty when legacy file does not exist", async () => {
-    const result = await applyStartupMigrations(
+    const { settings: result } = await applyStartupMigrations(
       {},
       makeVault(false),
       "/plugin"
@@ -379,7 +379,7 @@ describe("applyStartupMigrations — legacy flat format", () => {
 
   test("migrates cursor positions from legacy file when it exists", async () => {
     const positions = { "file.md": { line: 5, ch: 3 } };
-    const result = await applyStartupMigrations(
+    const { settings: result } = await applyStartupMigrations(
       {},
       makeVault(true, JSON.stringify(positions)),
       "/plugin"
@@ -395,7 +395,7 @@ describe("applyStartupMigrations — legacy flat format", () => {
       },
     } as any;
     // Should not throw; cursor positions fall back to empty object
-    const result = await applyStartupMigrations(
+    const { settings: result } = await applyStartupMigrations(
       {},
       vaultWithBadJson,
       "/plugin"
@@ -413,7 +413,7 @@ describe("applyStartupMigrations — legacy flat format", () => {
       },
     } as any;
     // Should not throw
-    const result = await applyStartupMigrations({}, vaultWithError, "/plugin");
+    const { settings: result } = await applyStartupMigrations({}, vaultWithError, "/plugin");
     expect(result.restoreCursorPosition.cursorPositions).toEqual({});
   });
 });
@@ -497,10 +497,10 @@ describe("DEFAULT_SETTINGS — additional field coverage", () => {
     );
   });
 
-  test("hemingwayMode.hemingwayModeStatusBarText has a non-empty default", () => {
+  test("Hemingway status uses the localized default until customized", () => {
     expect(
-      DEFAULT_SETTINGS.hemingwayMode.hemingwayModeStatusBarText.length
-    ).toBeGreaterThan(0);
+      DEFAULT_SETTINGS.hemingwayMode.hemingwayModeStatusBarText
+    ).toBeNull();
   });
 });
 
@@ -547,7 +547,7 @@ describe("setSettingByPath — additional coverage", () => {
 describe("applyStartupMigrations — additional legacy fields", () => {
   test("migrates isOnlyActivateAfterFirstInteractionEnabled from flat format", async () => {
     const legacy = { isOnlyActivateAfterFirstInteractionEnabled: true };
-    const result = await applyStartupMigrations(legacy, makeVault(), "/plugin");
+    const { settings: result } = await applyStartupMigrations(legacy, makeVault(), "/plugin");
     expect(result.general.isOnlyActivateAfterFirstInteractionEnabled).toBe(
       true
     );
@@ -555,19 +555,19 @@ describe("applyStartupMigrations — additional legacy fields", () => {
 
   test("migrates isDimHighlightListParentEnabled from flat format", async () => {
     const legacy = { isDimHighlightListParentEnabled: true };
-    const result = await applyStartupMigrations(legacy, makeVault(), "/plugin");
+    const { settings: result } = await applyStartupMigrations(legacy, makeVault(), "/plugin");
     expect(result.dimming.isDimHighlightListParentEnabled).toBe(true);
   });
 
   test("migrates isDimTableAsOneEnabled from flat format", async () => {
     const legacy = { isDimTableAsOneEnabled: false };
-    const result = await applyStartupMigrations(legacy, makeVault(), "/plugin");
+    const { settings: result } = await applyStartupMigrations(legacy, makeVault(), "/plugin");
     expect(result.dimming.isDimTableAsOneEnabled).toBe(false);
   });
 
   test("migrates isRestoreCursorPositionEnabled from flat format", async () => {
     const legacy = { isRestoreCursorPositionEnabled: true };
-    const result = await applyStartupMigrations(legacy, makeVault(), "/plugin");
+    const { settings: result } = await applyStartupMigrations(legacy, makeVault(), "/plugin");
     expect(result.restoreCursorPosition.isRestoreCursorPositionEnabled).toBe(
       true
     );
@@ -575,7 +575,7 @@ describe("applyStartupMigrations — additional legacy fields", () => {
 
   test("migrates isHighlightCurrentLineOnlyInFocusedEditorEnabled from flat format", async () => {
     const legacy = { isHighlightCurrentLineOnlyInFocusedEditorEnabled: true };
-    const result = await applyStartupMigrations(legacy, makeVault(), "/plugin");
+    const { settings: result } = await applyStartupMigrations(legacy, makeVault(), "/plugin");
     expect(
       result.currentLine.isHighlightCurrentLineOnlyInFocusedEditorEnabled
     ).toBe(true);
@@ -583,7 +583,7 @@ describe("applyStartupMigrations — additional legacy fields", () => {
 
   test("migrates fadeLinesIntensity from flat format", async () => {
     const legacy = { fadeLinesIntensity: 0.8, isFadeLinesEnabled: true };
-    const result = await applyStartupMigrations(legacy, makeVault(), "/plugin");
+    const { settings: result } = await applyStartupMigrations(legacy, makeVault(), "/plugin");
     expect(result.currentLine.fadeLinesIntensity).toBe(0.8);
     expect(result.currentLine.isFadeLinesEnabled).toBe(true);
   });
@@ -606,7 +606,7 @@ describe("applyStartupMigrations — new format passthrough is identity", () => 
       },
     } as any;
     const input = makeSettings();
-    const result = await applyStartupMigrations(input, spyVault, "/plugin");
+    const { settings: result } = await applyStartupMigrations(input, spyVault, "/plugin");
     // The vault adapter should NOT be consulted for new-format settings
     expect(adapterCalled).toBe(false);
     // Passthrough is identity: same reference (and therefore same shape) returned

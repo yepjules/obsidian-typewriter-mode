@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import type TypewriterModeLib from "@/lib";
 import { AbstractCommand } from "../base/abstract-command";
 
@@ -8,18 +9,12 @@ function registerMoveTypewriterCommand(
   const editorCommand = direction === "up" ? "goUp" : "goDown";
 
   tm.plugin.addCommand({
-    id: `move-typewriter-${direction}`,
-    name: `Move typewriter ${direction}`,
-    hotkeys: [
-      {
-        modifiers: ["Mod"],
-        key: direction === "up" ? "ArrowUp" : "ArrowDown",
-      },
-    ],
     editorCallback: (editor, _view) => {
       editor.exec(editorCommand);
       window.dispatchEvent(new Event("moveByCommand"));
     },
+    id: `move-typewriter-${direction}`,
+    name: t("Move typewriter {{direction}}", { direction: t(direction) }),
   });
 }
 

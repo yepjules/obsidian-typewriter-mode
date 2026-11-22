@@ -45,6 +45,7 @@ export class TypewriterOffsetCalculator {
     );
   }
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: scroll position calculation requires handling many layout edge cases
   getTypewriterPositionData() {
     const caretCoords = this.view.coordsAtPos(
       this.view.state.selection.main.head
@@ -120,11 +121,11 @@ export class TypewriterOffsetCalculator {
     }
 
     return {
-      typewriterOffset,
-      scrollOffset,
       activeLineOffset,
       lineHeight,
       lineOffset,
+      scrollOffset,
+      typewriterOffset,
     };
   }
 }

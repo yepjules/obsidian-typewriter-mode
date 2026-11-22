@@ -1,25 +1,43 @@
-import type { SettingGroup } from "obsidian";
+import type { SettingDefinition, SettingGroup } from "obsidian";
 import { Feature } from "@/capabilities/base/feature";
+import { t } from "@/i18n";
 
 export default class DimmedOpacity extends Feature {
   readonly settingKey = "dimming.dimmedOpacity" as const;
 
   registerSetting(settingGroup: SettingGroup): void {
-    settingGroup.addSetting((setting) =>
+    settingGroup.addSetting((setting) => {
       setting
-        .setName("Opacity of dimmed elements")
-        .setDesc("The opacity of dimmed elements")
+        .setName(t("Opacity of dimmed elements"))
+        .setDesc(t("The opacity of dimmed elements"))
         .setClass("typewriter-mode-setting")
         .addSlider((slider) =>
           slider
             .setLimits(0, 100, 5)
-            .setDynamicTooltip()
-            .setValue((this.getSettingValue() as number) * 100)
+            .setValue(this.getSettingValue() * 100)
             .onChange((newValue) => {
               this.changeDimmedOpacity(newValue / 100);
             })
-        )
-    );
+        );
+    });
+  }
+
+  getDefinition(onChanged?: () => void): SettingDefinition {
+    return {
+      desc: t("The opacity of dimmed elements"),
+      name: t("Opacity of dimmed elements"),
+      render: (setting) => {
+        setting.setClass("typewriter-mode-setting").addSlider((slider) =>
+          slider
+            .setLimits(0, 100, 5)
+            .setValue(this.getSettingValue() * 100)
+            .onChange((newValue) => {
+              this.changeDimmedOpacity(newValue / 100);
+              onChanged?.();
+            })
+        );
+      },
+    };
   }
 
   override load() {
