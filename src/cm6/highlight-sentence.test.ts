@@ -34,18 +34,8 @@ import { getActiveSentenceDecos } from "@/cm6/highlight-sentence";
 // Obsidian polyfill
 // ---------------------------------------------------------------------------
 
-declare global {
-  interface Array<T> {
-    contains(target: T): boolean;
-  }
-}
-
-// Obsidian extends Array.prototype with `contains` at runtime.
-// We must polyfill it here because tests run without Obsidian's bootstrap code.
-// The `biome-ignore lint` directive suppresses the `noExtendNative` rule —
-// Biome v2 does not support that category name in inline suppressions.
+// Obsidian declares contains in its typings and implements it at startup.
 if (!Array.prototype.contains) {
-  // biome-ignore lint: intentional Array.prototype extension — Obsidian polyfill
   Array.prototype.contains = function <T>(this: T[], target: T): boolean {
     return this.includes(target);
   };
