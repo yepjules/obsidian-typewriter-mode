@@ -73,19 +73,8 @@ function makeView(cfg: MockDomConfig = {}) {
             }
           : null,
     },
-    dom: {
-      ownerDocument: {
-        querySelector: (selector: string) => {
-          if (selector.includes("cm-editor")) {
-            return editorDom;
-          }
-          if (selector.includes("cm-scroller")) {
-            return scrollDom;
-          }
-          return null;
-        },
-      },
-    },
+    dom: editorDom,
+    scrollDOM: scrollDom,
     state: {
       selection: { main: { head: 0 } },
     },
